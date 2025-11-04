@@ -5,6 +5,9 @@ import { ArticleGetter } from './article/application/ArticleGetter';
 import { GetBlogPostController } from './article/controllers/GetArticleController';
 import { PostArticleController } from './article/controllers/PostArticleController';
 import { MongoArticleRepository } from './article/infrastructure/MongoArticleRepository';
+import { CreateLearningPlanUseCase } from './learning-goal/application/CreateLearningPlanUseCase';
+import { PostLearningPlanController } from './learning-goal/controllers/PostLearningPlanController';
+import { OpenAILearningPlanGenerator } from './learning-goal/infrastructure/OpenAILearningPlanGenerator';
 import { ProductAdder } from './product/application/ProductAdder';
 import { ProductFinder } from './product/application/ProductFinder';
 import { ProductsFetcher } from './product/application/ProductsFetcher';
@@ -13,13 +16,14 @@ import { GetProducts } from './product/controller/GetProducts';
 import { PostProduct } from './product/controller/PostProduct';
 import { MongoProductRepository } from './product/infrastructure/MongoProductRepository';
 import { config } from './shared/config/appConfig';
+import { OpenAIConfig } from './shared/config/OpenAIConfig';
 import { Logger } from './shared/infrastructure/logger/Logger';
 import { MongoClientFactory } from './shared/infrastructure/mongo/MongoClientFactory';
 
 
 export class DependencyContainer {
 
-  // eslint-disable-next-line no-use-before-define
+
   private static instance: DependencyContainer;
 
   public mongoClient: Promise<MongoClient>;
@@ -45,11 +49,14 @@ export class DependencyContainer {
   public getProduct: GetProduct;
   public getProducts: GetProducts;
   public productsFetcher: ProductsFetcher;
+  public postLearningPlanController: PostLearningPlanController;
 
   constructor() {
 
     const url = `${config.db.host}/${config.app.env}`;
     this.mongoClient = MongoClientFactory.createClient({ url });
+
+    const openAIConfig = new OpenAIConfig(config.openai.apiKey);
 
     // this.metricRepository = new MongoMetricRepository(this.mongoClient);
     this.articleRepository = new MongoArticleRepository(this.mongoClient);
@@ -68,6 +75,11 @@ export class DependencyContainer {
     this.postProduct = new PostProduct(this.productAdder);
     this.getProduct = new GetProduct(this.productFinder);
     this.getProducts = new GetProducts(this.productsFetcher);
+
+    // Learning Goals
+    const generator = new OpenAILearningPlanGenerator(openAIConfig);
+    const createLearningPlan = new CreateLearningPlanUseCase(generator);
+    this.postLearningPlanController = new PostLearningPlanController(createLearningPlan);
 
     Logger.info(`  Environment stetted as: ${config.app.env}`)
     Logger.info('  Dependency loaded! \n');

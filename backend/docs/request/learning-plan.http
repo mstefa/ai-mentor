@@ -1,0 +1,8 @@
+POST http://localhost:3000/learning-plan
+Content-Type: application/json
+
+{
+  "id": "123e4567-e89b-12d3-a456-426614174000",
+  "topic": "TypeScript and Domain-Driven Design",
+  "durationWeeks": 12
+}
